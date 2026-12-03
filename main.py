@@ -30,6 +30,17 @@ def main() -> None:
     with open(path, "wb") as f:
         f.write(data)
     os.chmod(path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+    # Write-back verification: the file on disk must be byte-identical
+    # to the entry, so a truncated or re-encoded write fails loudly
+    # here instead of silently submitting a corrupted excuse.
+    with open(path, "rb") as f:
+        written = f.read()
+    if written != data:
+        raise AssertionError(
+            f"entry.txt mismatch: wrote {len(data)} bytes, read back {len(written)}"
+        )
+    if written.decode("utf-8") != text:
+        raise AssertionError("entry.txt does not round-trip as UTF-8 text")
 
 
 if __name__ == "__main__":
